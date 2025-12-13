@@ -13,7 +13,8 @@ from ui.management_tab import ManagementTab
 from ui.overview_tab import OverviewTab
 from ui.progress_page import ProgressPage
 from ui.dialogs import AddStudentDialog
-from pdf_handler import PDFHandler
+from export_pdf import export_to_pdf
+from dashboard_intership.dashboard import DashboardApp
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -96,8 +97,11 @@ class MainWindow(QMainWindow):
         self.tabs = QTabWidget()
         self.tab_mgmt = ManagementTab()
         self.tab_view = OverviewTab()
+        self.tab_dashboard = DashboardApp()
+        
         self.tabs.addTab(self.tab_mgmt, " จัดการข้อมูล ")
         self.tabs.addTab(self.tab_view, " ภาพรวมความคืบหน้า ")
+        self.tabs.addTab(self.tab_dashboard, " Dashboard ")
         self.tabs.currentChanged.connect(self.on_tab_changed)
         
         self.stack.addWidget(self.tabs) # Index 0
@@ -134,6 +138,8 @@ class MainWindow(QMainWindow):
     def on_tab_changed(self, index):
         if index == 1:
             self.tab_view.update_table(self.records)
+        elif index == 2:
+            self.tab_dashboard.update_data(self.records)
 
     def on_progress_saved(self):
         self.tab_mgmt.update_list(self.records)
@@ -151,6 +157,7 @@ class MainWindow(QMainWindow):
             self.current_filename = filename
             self.tab_mgmt.update_list(self.records)
             self.tab_view.update_table(self.records)
+            self.tab_dashboard.update_data(self.records)
             self.setWindowTitle(f"{self.title_window} *{self.current_filename}")
         except: pass
 
@@ -159,6 +166,7 @@ class MainWindow(QMainWindow):
             self.records = []; self.current_filename = "Untitled.json"
             self.tab_mgmt.update_list(self.records)
             self.tab_view.update_table(self.records)
+            self.tab_dashboard.update_data(self.records)
             self.setWindowTitle(f"- {self.current_filename}")
 
     def open_file(self):
@@ -208,15 +216,22 @@ class MainWindow(QMainWindow):
             self.tab_mgmt.update_list(self.records)
 
     def export_csv(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Export", "", "CSV (*.csv)")
+        default_name = "students_data.csv"
+        path, _ = QFileDialog.getSaveFileName(self, "Export CSV", default_name, "CSV (*.csv)")
         if path:
             try:
                 with open(path, 'w', encoding='utf-8-sig', newline='') as f:
-                    cols = ["student_id", "name", "location", "sector", "department", "address", "scope"]
+                    cols = ["student_id", "name", "location", "sector", "department", "address", "scope", "job_groups"]
                     for k,_ in PROGRESS_ITEMS: cols.extend([f"Status_{k}", f"Note_{k}"])
                     writer = csv.DictWriter(f, fieldnames=cols); writer.writeheader()
                     for r in self.records:
                         row = {c: r.get(c,"") for c in ["student_id", "name", "location", "sector", "department", "address", "scope"]}
+                        
+                        # Handle job_groups list -> string
+                        groups = r.get("job_groups")
+                        if groups is None: groups = []
+                        row["job_groups"] = ", ".join(groups) if isinstance(groups, list) else str(groups)
+
                         prog = r.get("progress", {})
                         for k,_ in PROGRESS_ITEMS:
                             item = prog.get(k, {})
@@ -229,11 +244,14 @@ class MainWindow(QMainWindow):
             except Exception as e: QMessageBox.critical(self, "Error", str(e))
 
     def export_pdf(self):
-        path, _ = QFileDialog.getSaveFileName(self, "Export PDF", "", "PDF (*.pdf)")
+        default_name = "internship_report.pdf"
+        path, _ = QFileDialog.getSaveFileName(self, "Export PDF", default_name, "PDF (*.pdf)")
         if not path:
             return
 
-        success, message = PDFHandler.export_pdf(self.records, path)
+        # Use the new export_to_pdf function from export_pdf.py
+        success, message = export_to_pdf(self.records, path)
+        
         if success:
             QMessageBox.information(self, "สำเร็จ", message)
         else:

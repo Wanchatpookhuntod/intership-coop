@@ -140,6 +140,13 @@ class ManagementTab(QWidget):
         add_item(0, 1, "สถานที่ฝึกงาน", data.get("location", "-"))
         add_item(2, 0, "แผนก", data.get("department", "-"))
         add_item(2, 1, "ที่ตั้ง", data.get("address", "-"))
+        
+        # Job Groups
+        groups = data.get("job_groups")
+        if groups is None: groups = []
+        group_str = ", ".join(groups) if groups else "-"
+        add_item(4, 0, "กลุ่มงาน", group_str)
+        
         layout.addWidget(info_card)
 
         # Scope (FIXED ERROR HERE)

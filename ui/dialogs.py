@@ -1,12 +1,13 @@
 from PySide6.QtWidgets import (QDialog, QVBoxLayout, QFormLayout, QLineEdit, QComboBox, 
-                               QTextEdit, QHBoxLayout, QPushButton)
+                               QTextEdit, QHBoxLayout, QPushButton, QCheckBox, QGroupBox, QGridLayout)
 from utils import create_card
 
 class AddStudentDialog(QDialog):
     def __init__(self, parent=None, title="เพิ่มข้อมูล"):
         super().__init__(parent)
         self.setWindowTitle(title)
-        self.resize(500, 650)
+        self.resize(600, 750)
+        self.job_group_checkboxes = []
         self.init_ui()
 
     def init_ui(self):
@@ -32,6 +33,20 @@ class AddStudentDialog(QDialog):
         self.i_scope = QTextEdit()
         self.i_scope.setFixedHeight(90)
 
+        # Job Groups
+        group_box = QGroupBox("กลุ่มงาน (Job Groups)")
+        group_layout = QGridLayout(group_box)
+        job_groups = [
+            "Graphic Design", "Photography", "Video Production", 
+            "Digital Content", "3D/2D Artist & Animation", 
+            "Game / Interactive", "Event / Technical Support"
+        ]
+        
+        for i, group in enumerate(job_groups):
+            cb = QCheckBox(group)
+            self.job_group_checkboxes.append(cb)
+            group_layout.addWidget(cb, i // 2, i % 2)
+
         form.addRow("รหัสนักศึกษา:", self.i_id)
         form.addRow("ชื่อ-นามสกุล:", self.i_name)
         form.addRow("สถานที่:", self.i_loc)
@@ -39,6 +54,7 @@ class AddStudentDialog(QDialog):
         form.addRow("แผนก:", self.i_dept)
         form.addRow("ที่ตั้ง:", self.i_addr)
         form.addRow("ขอบเขต:", self.i_scope)
+        form.addRow(group_box)
         
         layout.addWidget(form_frame)
 
@@ -63,11 +79,23 @@ class AddStudentDialog(QDialog):
         self.i_dept.setText(d.get("department",""))
         self.i_addr.setText(d.get("address",""))
         self.i_scope.setText(d.get("scope",""))
+        
+        saved_groups = d.get("job_groups")
+        if saved_groups is None:
+            saved_groups = []
+            
+        for cb in self.job_group_checkboxes:
+            if cb.text() in saved_groups:
+                cb.setChecked(True)
+            else:
+                cb.setChecked(False)
 
     def get_data(self):
+        selected_groups = [cb.text() for cb in self.job_group_checkboxes if cb.isChecked()]
         return {
             "student_id": self.i_id.text(), "name": self.i_name.text(),
             "location": self.i_loc.text(), "sector": self.i_sec.currentText(),
             "department": self.i_dept.text(), "address": self.i_addr.toPlainText(),
-            "scope": self.i_scope.toPlainText()
+            "scope": self.i_scope.toPlainText(),
+            "job_groups": selected_groups
         }

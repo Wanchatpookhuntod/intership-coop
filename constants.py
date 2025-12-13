@@ -1,4 +1,4 @@
-DEFAULT_FILENAME = "db_students.json"
+DEFAULT_FILENAME = "data/db_students.json"
 
 PROGRESS_ITEMS = [
     ("report_2m", "1. รายงาน 2 เดือน"),
