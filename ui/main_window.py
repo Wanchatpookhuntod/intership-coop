@@ -2,12 +2,11 @@ import os
 import json
 import csv
 from PySide6.QtWidgets import (QMainWindow, QApplication, QWidget, QVBoxLayout, QHBoxLayout, 
-                               QLabel, QPushButton, QStackedWidget, QTabWidget, 
-                               QMessageBox, QFileDialog, QFrame, QDialog)
-from PySide6.QtCore import Qt, QMarginsF, QDate
+                               QLabel, QPushButton, QStackedWidget, 
+                               QMessageBox, QFileDialog, QFrame, QDialog, QButtonGroup)
+from PySide6.QtCore import Qt, QMarginsF, QDate, Signal, QPropertyAnimation, QEasingCurve, QSize
 from PySide6.QtGui import QIcon, QPixmap, QTextDocument, QPageSize, QPageLayout, QAction
 from PySide6.QtPrintSupport import QPrinter
-
 from constants import DEFAULT_FILENAME, MODERN_STYLESHEET, PROGRESS_ITEMS
 from ui.management_tab import ManagementTab
 from ui.overview_tab import OverviewTab
@@ -15,10 +14,119 @@ from ui.progress_page import ProgressPage
 from ui.dialogs import AddStudentDialog
 from export_pdf import export_to_pdf
 from dashboard_intership.dashboard import DashboardApp
+from modern_scenario_widget.widgets.card_list import CardListWidget
+from modern_scenario_widget.data import SCENARIO_DATA
+
+class SidebarButton(QPushButton):
+    def __init__(self, text, icon_path=None, parent=None):
+        super().__init__(text, parent)
+        self.setCheckable(True)
+        self.setFixedHeight(50)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setStyleSheet("""
+            QPushButton {
+                text-align: left;
+                padding-left: 20px;
+                border: none;
+                background-color: transparent;
+                color: #64748B;
+                font-family: 'Prompt';
+                font-size: 16px;
+                font-weight: 500;
+                border-radius: 8px;
+            }
+            QPushButton:checked {
+                background-color: #EFF6FF;
+                color: #2563EB;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: #F1F5F9;
+                color: #334155;
+            }
+        """)
+
+class Sidebar(QFrame):
+    page_changed = Signal(int)
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.expanded_width = 250
+        self.collapsed_width = 60
+        
+        self.setFixedWidth(self.expanded_width)
+        self.setStyleSheet("background-color: #e9eef6; border-right: 1px solid #E2E8F0;")
+        self.setAttribute(Qt.WA_StyledBackground, True)
+        #f0f4f8
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(10, 20, 10, 20)
+        layout.setSpacing(5)
+
+        # Toggle Button
+        self.btn_toggle = QPushButton("☰")
+        self.btn_toggle.setFixedSize(40, 40)
+        self.btn_toggle.setStyleSheet("border: none; font-size: 24px; color: #64748B; background: transparent;")
+        self.btn_toggle.setCursor(Qt.PointingHandCursor)
+        self.btn_toggle.clicked.connect(self.toggle)
+        layout.addWidget(self.btn_toggle)
+
+        self.btn_group = QButtonGroup(self)
+        self.btn_group.setExclusive(True)
+        
+        self.btn_mgmt = self.create_btn("จัดการข้อมูล", 0)
+        self.btn_overview = self.create_btn("ภาพรวมความคืบหน้า", 1)
+        self.btn_dashboard = self.create_btn("Dashboard", 2)
+        self.btn_scenario = self.create_btn("ลักษณะงานและโครงงาน", 4)
+        
+        layout.addWidget(self.btn_mgmt)
+        layout.addWidget(self.btn_overview)
+        layout.addWidget(self.btn_dashboard)
+        layout.addWidget(self.btn_scenario)
+        layout.addStretch()
+        
+        # Default selection
+        self.btn_mgmt.setChecked(True)
+        
+        # Animation
+        self.animation = QPropertyAnimation(self, b"minimumWidth")
+        self.animation.setDuration(300)
+        self.animation.setEasingCurve(QEasingCurve.InOutQuart)
+
+    def create_btn(self, text, index):
+        btn = SidebarButton(text)
+        self.btn_group.addButton(btn, index)
+        btn.clicked.connect(lambda: self.page_changed.emit(index))
+        return btn
+        
+    def toggle(self):
+        width = self.width()
+        
+        if width < self.expanded_width:
+            new_width = self.expanded_width
+            for btn in self.btn_group.buttons():
+                btn.setVisible(True)
+        else:
+            new_width = self.collapsed_width
+            for btn in self.btn_group.buttons():
+                btn.setVisible(False)
+            
+        self.animation.setStartValue(width)
+        self.animation.setEndValue(new_width)
+        self.animation.start()
+        
+        # Update maximum width after animation if collapsing, or before if expanding
+        if new_width == self.collapsed_width:
+            self.animation.finished.connect(lambda: self.setMaximumWidth(self.collapsed_width))
+        else:
+            self.setMaximumWidth(new_width)
+            try: self.animation.finished.disconnect() 
+            except: pass
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
+
         self.title_window = "ระบบจัดการข้อมูลนักศึกษาฝึกงานและสหกิจศึกษา"
         self.records = []
         self.current_filename = DEFAULT_FILENAME
@@ -63,54 +171,89 @@ class MainWindow(QMainWindow):
         main_toolbar = QHBoxLayout()
         main_toolbar.setContentsMargins(15, 10, 15, 5)
         
-        lbl_brand = QLabel("Internship Manager")
-        lbl_brand.setStyleSheet("font-size: 18px; font-weight: bold; color: #2563EB;")
+        # lbl_brand = QLabel("Internship Manager")
+        # lbl_brand.setStyleSheet("font-size: 18px; font-weight: bold; color: #2563EB;")
+
+        lbl_brand = QLabel()
+        lbl_brand.setStyleSheet("padding-top: 16px; padding-left: 30px")
+        pixmap = QPixmap("assets/logo.svg")  # เปลี่ยน path ตามจริง
+        pixmap = pixmap.scaled(
+            42, 42, 
+            Qt.KeepAspectRatio, 
+            Qt.SmoothTransformation
+        )
+        lbl_brand.setPixmap(pixmap)
+        lbl_brand.setAlignment(Qt.AlignVCenter | Qt.AlignLeft)
+
+
+
+
         
         btn_save = QPushButton("บันทึก"); btn_save.clicked.connect(self.save_file)
-        btn_save.setStyleSheet("background-color: #2563EB; color: white; width: 100px;")
-        
-        btn_export = QPushButton("Export CSV"); btn_export.clicked.connect(self.export_csv)
-        btn_export.setStyleSheet("background-color: #2563EB; color: white; width: 100px;")
+        btn_save.setStyleSheet("""
+                               QPushButton{
+                               font-family:Prompt; 
+                               color: white; 
+                               background-color: #2563EB; 
+                               width: 100px;
+                               border-radius: 10px;
+                               }
+                               QPushButton:hover { background-color: #1D4ED8; }
+                               """)
 
-        btn_pdf = QPushButton("Export PDF"); btn_pdf.clicked.connect(self.export_pdf)
-        btn_pdf.setStyleSheet("background-color: #2563EB; color: white; width: 100px;")
-        
         main_toolbar.addWidget(lbl_brand)
         main_toolbar.addStretch()
         main_toolbar.addWidget(btn_save)
-        main_toolbar.addWidget(btn_export)
-        main_toolbar.addWidget(btn_pdf)
 
         central = QWidget(); self.setCentralWidget(central)
-        main_vbox = QVBoxLayout(central)
-        main_vbox.setContentsMargins(0, 0, 0, 0)
+        main_layout = QHBoxLayout(central)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+
+        # Sidebar
+        self.sidebar = Sidebar()
+        self.sidebar.page_changed.connect(self.on_sidebar_changed)
+        main_layout.addWidget(self.sidebar)
+
+        # Content Area
+        content_widget = QWidget()
+        content_layout = QVBoxLayout(content_widget)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.setSpacing(0)
+        main_layout.addWidget(content_widget)
         
-        # Wrap toolbar in a widget to prevent overlapping
+        # Wrap toolbar in a widget
         toolbar_wrapper = QWidget()
         toolbar_wrapper.setLayout(main_toolbar)
-        toolbar_wrapper.setStyleSheet("background-color: white;")
-        main_vbox.addWidget(toolbar_wrapper)
+        toolbar_wrapper.setStyleSheet("background-color: #f0f4f8;")
+        content_layout.addWidget(toolbar_wrapper)
 
         self.stack = QStackedWidget()
         
-        # Tab Container
-        self.tabs = QTabWidget()
+        # Pages
         self.tab_mgmt = ManagementTab()
         self.tab_view = OverviewTab()
         self.tab_dashboard = DashboardApp()
-        
-        self.tabs.addTab(self.tab_mgmt, " จัดการข้อมูล ")
-        self.tabs.addTab(self.tab_view, " ภาพรวมความคืบหน้า ")
-        self.tabs.addTab(self.tab_dashboard, " Dashboard ")
-        self.tabs.currentChanged.connect(self.on_tab_changed)
-        
-        self.stack.addWidget(self.tabs) # Index 0
-
-        # Progress Form
         self.page_progress = ProgressPage()
-        self.stack.addWidget(self.page_progress) # Index 1
         
-        main_vbox.addWidget(self.stack)
+        # Scenario Page
+        self.page_scenario = QWidget()
+        scenario_layout = QVBoxLayout(self.page_scenario)
+        scenario_layout.setContentsMargins(20, 20, 20, 20)
+        scenario_title = QLabel("ลักษณะงานและโครงงาน")
+        scenario_title.setStyleSheet("font-family: 'Prompt'; font-size: 28px; font-weight: bold; color: #1a73e8; margin-bottom: 10px;")
+        scenario_layout.addWidget(scenario_title)
+        self.card_list = CardListWidget()
+        self.card_list.load_data(SCENARIO_DATA)
+        scenario_layout.addWidget(self.card_list)
+
+        self.stack.addWidget(self.tab_mgmt)      # Index 0
+        self.stack.addWidget(self.tab_view)      # Index 1
+        self.stack.addWidget(self.tab_dashboard) # Index 2
+        self.stack.addWidget(self.page_progress) # Index 3
+        self.stack.addWidget(self.page_scenario) # Index 4
+        
+        content_layout.addWidget(self.stack)
 
         # Connections
         self.tab_mgmt.request_add_signal.connect(self.add_record)
@@ -128,14 +271,16 @@ class MainWindow(QMainWindow):
     def switch_to_progress_page(self, row_idx):
         student = self.records[row_idx]
         self.page_progress.load_data(student)
-        self.stack.setCurrentIndex(1)
+        self.stack.setCurrentIndex(3)
         self.status_label.setText(f"กำลังบันทึกข้อมูลของ: {student['name']}")
 
     def switch_to_tabs_page(self):
         self.stack.setCurrentIndex(0)
+        self.sidebar.btn_group.button(0).setChecked(True)
         self.status_label.setText("หน้าหลัก")
 
-    def on_tab_changed(self, index):
+    def on_sidebar_changed(self, index):
+        self.stack.setCurrentIndex(index)
         if index == 1:
             self.tab_view.update_table(self.records)
         elif index == 2:

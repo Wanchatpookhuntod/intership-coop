@@ -24,19 +24,20 @@ class ProgressPage(QWidget):
         btn_back = QPushButton("บันทึกและย้อนกลับ") # เปลี่ยนชื่อปุ่มให้ชัดเจน
         btn_back.setStyleSheet("""
             QPushButton {
-                background-color: #64748B; 
+                background-color: #2563EB; 
                 color: white; 
-                font-size: 14px; 
                 padding: 8px 8px;
-                border-radius: 6px;
+                border-radius: 10px;
+                font-family: 'Prompt';
+                font-size: 14px; 
             }
-            QPushButton:hover { background-color: #475569; }
+            QPushButton:hover {background-color: #1D4ED8;}
         """)
         btn_back.setFixedWidth(180)
         btn_back.clicked.connect(self.go_back_with_save) # เปลี่ยนฟังก์ชันเชื่อมต่อ
         
         lbl_title = QLabel("บันทึกการติดตามงาน")
-        lbl_title.setStyleSheet("font-size: 22px; font-weight: bold; color: #1E293B;")
+        lbl_title.setStyleSheet("font-family:Prompt; font-size: 22px; font-weight: bold; color: #1E293B;")
         
         header_layout.addWidget(btn_back)
         header_layout.addSpacing(15)
@@ -59,6 +60,24 @@ class ProgressPage(QWidget):
 
         # 2.1 Info Card
         self.info_group = QGroupBox("ข้อมูลนักศึกษา")
+        self.info_group.setStyleSheet(
+            """
+                                QGroupBox {
+                                    background-color: white;
+                                    border: 1px solid #E5E7EB;
+                                    border-radius: 12px;
+                                    margin-top: 32px;
+                                }
+                                QGroupBox::title {
+                                    subcontrol-origin: margin;
+                                    left: 12px;
+                                    top: 0px;
+                                    padding:  6px;
+                                    color: #374151;
+                                    font-weight: 600;
+                                }
+                                """
+        )
         self.info_layout = QGridLayout()
         self.info_layout.setVerticalSpacing(10)
         self.info_group.setLayout(self.info_layout)
@@ -66,21 +85,37 @@ class ProgressPage(QWidget):
 
         # 2.2 Progress Checklist Card
         prog_group = QGroupBox("รายการตรวจสอบ (Checklist)")
+        prog_group.setStyleSheet("""
+                                QGroupBox {
+                                    background-color: white;
+                                    border: 1px solid #E5E7EB;
+                                    border-radius: 12px;
+                                    margin-top: 32px;
+                                }
+                                QGroupBox::title {
+                                    subcontrol-origin: margin;
+                                    left: 12px;
+                                    top: 0px;
+                                    padding:  6px;
+                                    color: #374151;
+                                    font-weight: 600;
+                                }
+                                """)
         self.prog_grid = QGridLayout()
         self.prog_grid.setColumnStretch(1, 1)
         self.prog_grid.setVerticalSpacing(15)
         
         # Header ของตาราง
         lbl_status = QLabel("สถานะ")
-        lbl_status.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px;")
+        lbl_status.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px; padding-top: 20px")
         self.prog_grid.addWidget(lbl_status, 0, 0)
 
         lbl_grade = QLabel("ผลการประเมิน")
-        lbl_grade.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px;")
+        lbl_grade.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px; padding-top: 20px")
         self.prog_grid.addWidget(lbl_grade, 0, 1)
 
         lbl_note = QLabel("บันทึกเพิ่มเติม / หมายเหตุ")
-        lbl_note.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px;")
+        lbl_note.setStyleSheet("font-weight:bold; color:#6B7280; font-size:14px; padding-top: 20px")
         self.prog_grid.addWidget(lbl_note, 0, 2)
 
         for i, (key, label) in enumerate(PROGRESS_ITEMS):
@@ -88,28 +123,28 @@ class ProgressPage(QWidget):
             
             # สร้าง Checkbox พร้อม Style ชัดเจน
             chk = QCheckBox(label)
-            chk.setStyleSheet("""
-                QCheckBox {
+            chk.setStyleSheet(f"""
+                QCheckBox {{
                     font-weight: bold; 
                     color: #374151; 
                     font-size: 15px;
                     padding: 5px;
-                }
-                QCheckBox::indicator {
+                }}
+                QCheckBox::indicator {{
                     width: 20px;
                     height: 20px;
                     border: 2px solid #9CA3AF;
                     border-radius: 4px;
                     background: white;
-                }
-                QCheckBox::indicator:checked {
+                }}
+                QCheckBox::indicator:checked {{
                     background: #2563EB;
                     border: 2px solid #2563EB;
-                    image: url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIzIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwb2x5bGluZSBwb2ludHM9IjIwIDYgOSAxNyA0IDEyIi8+PC9zdmc+);
-                }
-                QCheckBox::indicator:hover {
+                    image: url(assets/check.svg);
+                }}
+                QCheckBox::indicator:hover {{
                     border-color: #2563EB;
-                }
+                }}
             """)
             
             combo = QComboBox()
@@ -143,18 +178,20 @@ class ProgressPage(QWidget):
         # 3. Footer Save Button
         btn_save = QPushButton("บันทึกข้อมูล")
         btn_save.setFixedHeight(50)
+        btn_save.setFixedWidth(120)
         btn_save.setStyleSheet("""
             QPushButton {
                 background-color: #2563EB; 
                 color: white; 
+                font-family:Prompt;
                 font-size: 16px; 
                 font-weight: bold;
-                border-radius: 8px;
+                border-radius: 10px;
             }
             QPushButton:hover { background-color: #1D4ED8; }
         """)
         btn_save.clicked.connect(self.save_data_manual)
-        main_layout.addWidget(btn_save)
+        # main_layout.addWidget(btn_save, alignment=Qt.AlignHCenter)
 
     def toggle_fields(self, state, combo, txt):
         """เปิด/ปิดการใช้งาน ComboBox และ TextEdit ตามสถานะของ Checkbox"""

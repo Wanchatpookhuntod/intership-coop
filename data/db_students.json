@@ -11,7 +11,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content / Digital",
+            "Digital Content",
             "Event / Technical Support"
         ],
         "progress": {
@@ -59,7 +59,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content / Digital"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -199,7 +199,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content & Digital Marketing"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -244,7 +244,7 @@
         "scope": "content creator , Video edit , Event",
         "job_groups": [
             "Video Production",
-            "Content / Digital",
+            "Digital Content",
             "Event / Technical Support"
         ],
         "progress": {
@@ -291,7 +291,7 @@
         "job_groups": [
             "Graphic Design",
             "Video Production",
-            "Animation & 3D/2D Artist"
+            "3D/2D Artist & Animation"
         ],
         "progress": {
             "report_2m": {
@@ -428,7 +428,7 @@
         "job_groups": [
             "Graphic Design",
             "Video Production",
-            "Animation & 3D/2D Artist"
+            "3D/2D Artist & Animation"
         ],
         "progress": {
             "report_2m": {
@@ -474,7 +474,7 @@
         "job_groups": [
             "Graphic Design",
             "Video Production",
-            "Content & Digital Marketing"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -521,7 +521,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content & Digital Marketing"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -568,7 +568,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Event & Technical Support"
+            "Event / Technical Support"
         ],
         "progress": {
             "report_2m": {
@@ -615,7 +615,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content & Digital Marketing"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -661,6 +661,7 @@
         "job_groups": [
             "Video Production",
             "3D/2D Artist & Animation",
+            "Game / Interactive",
             "Event / Technical Support"
         ],
         "progress": {
@@ -846,7 +847,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Event & Technical Support"
+            "Event / Technical Support"
         ],
         "progress": {
             "report_2m": {
@@ -892,7 +893,7 @@
         "job_groups": [
             "Graphic Design",
             "Video Production",
-            "Content & Digital Marketing"
+            "Digital Content"
         ],
         "progress": {
             "report_2m": {
@@ -985,8 +986,8 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Content & Digital Marketing",
-            "Event & Technical Support"
+            "Digital Content",
+            "Event / Technical Support"
         ],
         "progress": {
             "report_2m": {
@@ -1032,6 +1033,7 @@
         "job_groups": [
             "Video Production",
             "3D/2D Artist & Animation",
+            "Game / Interactive",
             "Event / Technical Support"
         ],
         "progress": {
@@ -1079,7 +1081,7 @@
             "Graphic Design",
             "Photography",
             "Video Production",
-            "Event & Technical Support"
+            "Event / Technical Support"
         ],
         "progress": {
             "report_2m": {

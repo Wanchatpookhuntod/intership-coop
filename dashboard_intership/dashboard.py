@@ -256,6 +256,7 @@ class DashboardApp(QWidget):
                 border-left-width: 0px;
                 border-top-right-radius: 8px;
                 border-bottom-right-radius: 8px;
+
             }
             QComboBox QAbstractItemView {
                 border: 1px solid #e5e7eb;
@@ -460,6 +461,17 @@ class DashboardApp(QWidget):
         self.cb_job.currentIndexChanged.connect(self.apply_filters)
         grid.addWidget(self.cb_job, 3, 2)
 
+        # Grade Filter
+        g = QLabel("เกรด (Grade)")
+        g.setStyleSheet(f_color)
+        grid.addWidget(g, 2, 3)
+        self.cb_grade = QComboBox()
+        self.cb_grade.setStyleSheet(bg_color)
+        self.cb_grade.setView(QListView())
+        self.cb_grade.addItem("ทั้งหมด")
+        self.cb_grade.currentIndexChanged.connect(self.apply_filters)
+        grid.addWidget(self.cb_grade, 3, 3)
+
         f_layout.addLayout(grid)
         self.content_layout.addWidget(filter_group)
 
@@ -541,17 +553,24 @@ class DashboardApp(QWidget):
         if not self.all_students: return
         data = getattr(self, 'current_data', self.all_students)
         
-        # Count students per location
-        loc_counts = Counter(s.get('location') for s in data if s.get('location'))
+        # Group students by location
+        loc_students = {}
+        for s in data:
+            loc = s.get('location')
+            if loc:
+                if loc not in loc_students:
+                    loc_students[loc] = []
+                loc_students[loc].append(s.get('name', '-'))
         
         items = []
-        for loc, count in sorted(loc_counts.items()):
+        for loc, students in sorted(loc_students.items()):
+            student_list = ", ".join(students)
             items.append({
                 'title': loc,
-                'subtitle': f"มีนักศึกษาฝึกงาน {count} คน"
+                'subtitle': f"นักศึกษา: {student_list}"
             })
             
-        self.show_detail_popup("รายชื่อสถานที่ฝึกงาน", items, "#10b981")
+        self.show_detail_popup("รายชื่อสถานที่ฝึกงานและนักศึกษา", items, "#10b981")
 
     def show_grade_details(self):
         if not self.all_students: return
@@ -686,6 +705,7 @@ class DashboardApp(QWidget):
         self.cb_sector.setEnabled(enabled)
         self.cb_job_group.setEnabled(enabled)
         self.cb_job.setEnabled(enabled)
+        self.cb_grade.setEnabled(enabled)
         self.txt_search.setEnabled(enabled)
 
     def populate_filters(self):
@@ -693,6 +713,7 @@ class DashboardApp(QWidget):
         self.cb_location.blockSignals(True)
         self.cb_sector.blockSignals(True)
         self.cb_job_group.blockSignals(True)
+        self.cb_grade.blockSignals(True)
         
         self.cb_student.clear()
         self.cb_student.addItem("ทั้งหมด", None)
@@ -702,10 +723,13 @@ class DashboardApp(QWidget):
         self.cb_sector.addItem("ทั้งหมด")
         self.cb_job_group.clear()
         self.cb_job_group.addItem("ทั้งหมด")
+        self.cb_grade.clear()
+        self.cb_grade.addItem("ทั้งหมด")
         
         locations = set()
         sectors = set()
         job_groups = set()
+        grades = set()
         
         for s in self.all_students:
             # Student
@@ -726,6 +750,12 @@ class DashboardApp(QWidget):
                 for g in groups:
                     job_groups.add(g)
             
+            # Grade
+            report = s.get('progress', {}).get('report_2m', {})
+            g = report.get('grade')
+            if g and g != "-":
+                grades.add(g)
+            
         for loc in sorted(locations):
             self.cb_location.addItem(loc)
             
@@ -735,10 +765,14 @@ class DashboardApp(QWidget):
         for grp in sorted(job_groups):
             self.cb_job_group.addItem(grp)
 
+        for g in sorted(grades):
+            self.cb_grade.addItem(g)
+
         self.cb_student.blockSignals(False)
         self.cb_location.blockSignals(False)
         self.cb_sector.blockSignals(False)
         self.cb_job_group.blockSignals(False)
+        self.cb_grade.blockSignals(False)
 
     def apply_filters(self):
         if not self.all_students:
@@ -749,6 +783,7 @@ class DashboardApp(QWidget):
         sel_location = self.cb_location.currentText()
         sel_sector = self.cb_sector.currentText()
         sel_job_group = self.cb_job_group.currentText()
+        sel_grade = self.cb_grade.currentText()
         sel_job_mode = self.cb_job.currentData()
         search_txt = self.txt_search.text().lower().strip()
 
@@ -774,7 +809,14 @@ class DashboardApp(QWidget):
                 if not groups or sel_job_group not in groups:
                     continue
             
-            # 5. Search
+            # 5. Grade
+            if sel_grade != "ทั้งหมด":
+                report = s.get('progress', {}).get('report_2m', {})
+                grade = report.get('grade', '-')
+                if grade != sel_grade:
+                    continue
+
+            # 6. Search
             if search_txt:
                 report = s.get('progress', {}).get('report_2m', {})
                 note = report.get('note', '') if report else ''
@@ -782,7 +824,7 @@ class DashboardApp(QWidget):
                 if search_txt not in combined:
                     continue
             
-            # 6. Job
+            # 7. Job
             report = s.get('progress', {}).get('report_2m', {})
             note = report.get('note', '') if report else ''
             has_job_opp = bool(job_keywords.search(note)) if note else False
@@ -1035,6 +1077,10 @@ class DashboardApp(QWidget):
         # Top range with padding (20% + 1 unit)
         top_range = max_val * 1.2 + 1
         
+        # Limit Y-axis to not exceed 50 (User Request)
+        if top_range > 50:
+            top_range = 50
+
         # Axis Y (Values) - Left
         axis_y = QValueAxis()
         axis_y.setRange(0, top_range)
